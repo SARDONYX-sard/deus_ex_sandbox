@@ -1,0 +1,25 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "xtask"]
+default-members = ["crates/dx_loader"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+dx_unreal = { path = "crates/dx_unreal" }
+dx_game = { path = "crates/dx_game" }
+dx_translation = { path = "crates/dx_translation" }
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "wgpu"] }
+encoding_rs = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+sys-locale = "0.3"
+
+[workspace.lints.rust]
+unsafe_code = "deny"

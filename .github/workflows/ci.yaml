@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**/*.md"]
+  pull_request:
+    paths-ignore: ["**/*.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  # Every action (also inside .github/actions/*) must be pinned in actions.lock.
+  # After changing any `uses:`, run `gh actions-lock` and commit the lockfile.
+  actions-lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: github/gh-actions-lock@verify/v0.5.1
+
+  fmt:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: rustup toolchain install
+      - run: cargo fmt --all --check
+
+  # Check the portable application and its private compatibility code.
+  check:
+    name: Check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup-rust
+        with:
+          cache_key: check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Test
+        run: cargo test --workspace --locked --no-fail-fast
+      - name: Check optional diagnostics
+        run: cargo clippy -p dx_loader --all-targets --all-features --locked -- -D warnings
+
+  # A package to try out: the folder is uploaded and the artifact's zip is the
+  # package.
+  build:
+    name: Build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup-rust
+        with:
+          cache_key: build
+      - uses: ./.github/actions/package
+        with:
+          pack: "false"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: deus_ex_sandbox-windows-x64
+          path: stage/deus_ex_sandbox/
+          if-no-files-found: error

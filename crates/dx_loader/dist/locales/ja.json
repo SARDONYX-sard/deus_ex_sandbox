@@ -1,0 +1,22 @@
+{
+  "System": "システム",
+  "Game directory": "ゲームフォルダー",
+  "Display": "画面",
+  "Fullscreen": "フルスクリーン",
+  "Horizontal FOV": "水平視野角",
+  "Japanese font contrast": "日本語の線の濃さ",
+  "Shoulder camera (experimental)": "肩越しカメラを使う（試験版）",
+  "Camera distance": "カメラの距離",
+  "Shoulder offset": "左右の位置",
+  "J for third person, H for first person": "ゲーム中に J で三人称、H で一人称に切り替え",
+  "Reduced walking bob   /   Saves in dx_data\\Save": "歩行時の揺れを抑制  /  セーブ先は dx_data\\Save",
+  "Play": "設定を適用して起動",
+  "Export game text": "ゲーム本文を書き出す",
+  "Create custom.json": "custom.json を作成",
+  "Game closed": "ゲームを終了しました",
+  "Preparing or playing…": "準備中またはプレイ中です",
+  "Preparation failed": "準備に失敗しました",
+  "Saved": "保存しました",
+  "Abnormal exit": "異常終了",
+  "Translation": "翻訳"
+}

@@ -1,0 +1,28 @@
+name: Package
+description: >
+  Build deus_ex_sandbox.exe into stage/deus_ex_sandbox/ and, unless `pack`
+  is "false", zip the portable executable into dist/deus_ex_sandbox-windows-x64.zip.
+
+inputs:
+  pack:
+    description: >
+      "false" to leave the program in stage/deus_ex_sandbox/ unpacked, for
+      upload-artifact to zip itself.
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    # The launcher starts the original 32-bit game separately.
+    - name: Build
+      shell: bash
+      run: cargo install-bin stage/deus_ex_sandbox --release --locked
+
+    - name: Pack
+      if: inputs.pack != 'false'
+      shell: bash
+      run: |
+        mkdir -p dist
+        (cd stage/deus_ex_sandbox && 7z a -tzip ../../dist/deus_ex_sandbox-windows-x64.zip deus_ex_sandbox.exe locales docs README.md LICENSE-* > /dev/null)
+        ls -l dist

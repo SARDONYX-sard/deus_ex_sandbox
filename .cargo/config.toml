@@ -1,0 +1,4 @@
+[alias]
+xtask = "run --quiet -p xtask --"
+install-bin = "run --quiet -p xtask -- install-bin"
+release = "install-bin target/release --release --locked"

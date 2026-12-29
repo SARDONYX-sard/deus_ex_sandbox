@@ -1,0 +1,11 @@
+{
+  "id": "deus-ex-steam-ja",
+  "sha256": {
+    "DeusEx.u": "4f272c54a10ac7ec22001849dbc57b9ce98859bc6a3a1a00c329b0e73b95b208",
+    "Engine.u": "3f19d7cee6ce73fa476c097a90fdf2ebb67cf4ad94f2b801c452a09e1ef3e63f",
+    "Extension.u": "18a12b4f6946c617ba2107b6d3ab346570848b50bb608e47b9c9afc573ed0f07",
+    "DeusExText.u": "cbaed2ea3d509e770b338edbf9d86b9be65b6fb0efea76b7c04fe706883c7c79",
+    "DeusExConText.u": "f8ea860787477dbd4e2623075ed07de2ce58478e65e9bd28d92c6fb5fb1727e8",
+    "DeusEx.int": "d88bec68cbc3c2be43b4751848368c72b4a41f2df69d936770484e7bd556c226"
+  }
+}
