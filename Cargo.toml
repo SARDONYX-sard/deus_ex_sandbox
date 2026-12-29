@@ -1,25 +1,49 @@
 [workspace]
-resolver = "3"
-members = ["crates/*", "xtask"]
+resolver        = "3"
+members         = ["crates/*", "xtask"]
 default-members = ["crates/dx_loader"]
 
 [workspace.package]
-version = "0.1.0"
-edition = "2024"
+version      = "0.1.0"
+edition      = "2024"
 rust-version = "1.100"
-license = "MIT OR Apache-2.0"
-publish = false
+license      = "MIT OR Apache-2.0"
+publish      = false
 
 [workspace.dependencies]
-dx_unreal = { path = "crates/dx_unreal" }
-dx_game = { path = "crates/dx_game" }
-dx_translation = { path = "crates/dx_translation" }
-eframe = { version = "0.38", default-features = false, features = ["default_fonts", "wgpu"] }
-encoding_rs = "0.8"
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-sha2 = "0.10"
-sys-locale = "0.3"
+ab_glyph          = "0.2"
+dx_game           = { path = "crates/dx_game" }
+dx_translation    = { path = "crates/dx_translation" }
+dx_unreal         = { path = "crates/dx_unreal" }
+eframe            = { version = "0.38", default-features = false, features = ["default_fonts", "wgpu"] }
+encoding_rs       = "0.8"
+raw-window-handle = "0.6"
+serde             = { version = "1", features = ["derive"] }
+serde_json        = "1"
+sha2              = "0.11.3"
+sys-locale        = "0.3"
+windows           = { version = "0.62.2", features = ["Win32_Media_Audio", "Win32_System_Com_StructuredStorage", "Win32_System_Variant"] }
+windows-sys       = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Memory", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse"] }
+winit             = { version = "0.30", default-features = false }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
+
+[workspace.lints.clippy]
+arithmetic_side_effects  = "warn"
+cast_possible_truncation = "warn"
+
+[profile.dev]
+# Backtraces still have the file and the line. For the values of variables in a debugger, set it to `true`.
+debug = "line-tables-only"
+
+# The dependencies: nobody steps through them.
+[profile.dev.package."*"]
+opt-level = 2
+debug     = false
+
+[profile.dev.package.dx_loader]
+opt-level = 2
+
+[profile.dev.package.dx_unreal]
+opt-level = 3

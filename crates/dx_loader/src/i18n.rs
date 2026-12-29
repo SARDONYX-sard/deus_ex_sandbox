@@ -64,3 +64,11 @@ fn japanese_labels() {
         assert!(table.contains_key(&key), "{key}");
     }
 }
+
+pub fn translated(labels: &Table, key: &str) -> String {
+    labels
+        .get(key)
+        .filter(|v| !v.is_empty())
+        .cloned()
+        .unwrap_or_else(|| key.to_owned())
+}

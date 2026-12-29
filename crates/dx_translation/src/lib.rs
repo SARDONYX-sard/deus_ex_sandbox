@@ -57,12 +57,12 @@ fn menu(data: &[u8], edits: &Table, original: &mut Table) -> io::Result<Vec<u8>>
             section = text(&line[..end]);
         }
         if let Some(eq) = line.iter().position(|b| *b == b'=')
-            && end >= eq + 3
-            && line[eq + 1] == 34
-            && line[end - 1] == 34
+            && end >= eq.saturating_add(3)
+            && line[eq.saturating_add(1)] == 34
+            && line[end.saturating_sub(1)] == 34
         {
             let id = format!("DeusEx.int/{section}/{}", text(&line[..eq]));
-            let old = &line[eq + 2..end - 1];
+            let old = &line[eq.saturating_add(2)..end.saturating_sub(1)];
             if let Some(new) = replace(id.clone(), old, edits, original)? {
                 let formats = |s: &[u8]| {
                     s.windows(2)
@@ -75,9 +75,9 @@ fn menu(data: &[u8], edits: &Table, original: &mut Table) -> io::Result<Vec<u8>>
                         "Invalid line or format parameters: {id}"
                     )));
                 }
-                result.extend(&line[..eq + 2]);
+                result.extend(&line[..eq.saturating_add(2)]);
                 result.extend(new);
-                result.extend(&line[end - 1..]);
+                result.extend(&line[end.saturating_sub(1)..]);
                 continue;
             }
         }
@@ -109,30 +109,32 @@ fn string_property(bytes: &[u8], book: bool) -> io::Result<(usize, usize)> {
     let start = if book {
         1
     } else {
-        2 + field_size(bytes[1], &bytes[2..]).1
+        2usize.saturating_add(field_size(bytes[1], &bytes[2..]).1)
     };
     let mut p = start;
     let len = idx(bytes, &mut p);
     if len <= 0
-        || p + len as usize > bytes.len()
-        || bytes[p + len as usize - 1] != 0
-        || (!book && p + len as usize - start != field_size(bytes[1], &bytes[2..]).0)
+        || p.saturating_add(len as usize) > bytes.len()
+        || bytes[p.saturating_add(len as usize).saturating_sub(1)] != 0
+        || (!book
+            && p.saturating_add(len as usize).saturating_sub(start)
+                != field_size(bytes[1], &bytes[2..]).0)
     {
         return Err(io::Error::other("Unexpected localized string layout"));
     }
-    Ok((p, p + len as usize))
+    Ok((p, p.saturating_add(len as usize)))
 }
 
 fn rewrite(bytes: &[u8], book: bool, end: usize, new: &[u8]) -> Vec<u8> {
-    let len = compact(new.len() + 1);
-    let size = len.len() + new.len() + 1;
+    let len = compact(new.len().saturating_add(1));
+    let size = len.len().saturating_add(new.len()).saturating_add(1);
     let mut out = vec![bytes[0]];
     if !book {
         if size < 256 {
-            out.extend([0x5d, size as u8]);
+            out.extend([0x5d, u8::try_from(size).unwrap()]);
         } else {
             out.push(0x6d);
-            out.extend((size as u16).to_le_bytes());
+            out.extend((u16::try_from(size).unwrap()).to_le_bytes());
         }
     }
     out.extend(len);
@@ -145,13 +147,13 @@ fn rewrite(bytes: &[u8], book: bool, end: usize, new: &[u8]) -> Vec<u8> {
 // The two SHA-256-verified packages have a final export table. Append edited
 // objects before it, preserving offsets into every unmodified native object.
 fn package(file: &str, b: &[u8], edits: &Table, original: &mut Table) -> io::Result<Vec<u8>> {
-    let u = |i| u32::from_le_bytes(b[i..i + 4].try_into().unwrap()) as usize;
+    let u = |i: usize| u32::from_le_bytes(b[i..][..4].try_into().unwrap()) as usize;
     let mut p = u(16);
     let mut names = Vec::new();
     for _ in 0..u(12) {
         let n = idx(b, &mut p) as usize;
-        names.push(text(&b[p..p + n - 1]));
-        p += n + 4;
+        names.push(text(&b[p..p.saturating_add(n).saturating_sub(1)]));
+        p = p.saturating_add(n).saturating_add(4);
     }
     let book = file == PACKAGES[0].0;
     let mut out = b[..u(24)].to_vec();
@@ -161,18 +163,18 @@ fn package(file: &str, b: &[u8], edits: &Table, original: &mut Table) -> io::Res
         let entry = p;
         let class = idx(b, &mut p);
         idx(b, &mut p);
-        p += 4;
+        p = p.saturating_add(4);
         let name = &names[idx(b, &mut p) as usize];
-        p += 4;
+        p = p.saturating_add(4);
         let meta = p;
         let size = idx(b, &mut p) as usize;
         let off = if size > 0 { idx(b, &mut p) as usize } else { 0 };
         if size > 0 && (class == -2 || (!book && matches!(class, -14 | -21))) {
-            let obj = &b[off..off + size];
+            let obj = &b[off..off.saturating_add(size)];
             let (start, end) =
                 string_property(obj, book).map_err(|e| io::Error::other(format!("{name}: {e}")))?;
             let key = format!("{file}/{name}");
-            if let Some(new) = replace(key, &obj[start..end - 1], edits, original)? {
+            if let Some(new) = replace(key, &obj[start..end.saturating_sub(1)], edits, original)? {
                 let changed = rewrite(obj, book, end, &new);
                 table.extend(&b[entry..meta]);
                 table.extend(compact(changed.len()));
@@ -183,7 +185,7 @@ fn package(file: &str, b: &[u8], edits: &Table, original: &mut Table) -> io::Res
         }
         table.extend(&b[entry..p]);
     }
-    let offset = out.len() as u32;
+    let offset = u32::try_from(out.len()).map_err(io::Error::other)?;
     out[24..28].copy_from_slice(&offset.to_le_bytes());
     out.extend(table);
     Ok(out)
@@ -232,7 +234,7 @@ fn length_changes() {
         let source = [6, 0x5d, 3, 2, 65, 0, 99];
         let new = rewrite(&source, false, 6, &vec![65; n]);
         let (a, b) = string_property(&new, false).unwrap();
-        assert_eq!(b - a, n + 1);
+        assert_eq!(b.checked_sub(a), n.checked_add(1));
         assert_eq!(new[b], 99);
     }
 }

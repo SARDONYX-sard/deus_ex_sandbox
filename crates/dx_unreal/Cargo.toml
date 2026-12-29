@@ -11,3 +11,6 @@ workspace = true
 
 [dependencies]
 sha2.workspace = true
+
+ab_glyph.workspace = true
+encoding_rs.workspace = true

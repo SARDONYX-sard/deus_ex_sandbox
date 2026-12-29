@@ -1,11 +1,15 @@
 use dx_unreal as patch;
+#[path = "../renderer/protocol.rs"]
+pub mod protocol;
 use std::{
     fs, io,
     path::{Path, PathBuf},
 };
 pub const ROOT: &str = r"E:\STEAM\steamapps\common\Deus Ex";
 #[derive(Clone, Copy, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
 pub struct Settings {
+    pub meiryo: bool,
     pub resolution: (u32, u32),
     pub fov: u32,
     pub distance: f32,
@@ -17,6 +21,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            meiryo: true,
             resolution: (1920, 1080),
             fov: 95,
             distance: 100.,
@@ -101,6 +106,33 @@ pub fn prepare(root: &Path, s: Settings) -> io::Result<PathBuf> {
         return Err(io::Error::other("Invalid camera or font setting"));
     }
     let src = root.join("System");
+    // WinDrv's OpenWindow explicitly requests SW_SHOWNOACTIVATE before
+    // OpenGL starts. Defer visibility until DXFrame embeds the clipped child.
+    let mut window = patch::checked(
+        &src,
+        "WinDrv.dll",
+        "a6b79e86d1fbf690d90ed7d8f60114d97f2b1fddcabfc284dcd08710b3878bf6",
+    )?;
+    window[0x76dd] = 0; // SW_HIDE
+    let mut renderer = patch::checked(
+        &src,
+        "OpenGLDrv.dll",
+        "ba556b2358f08d51d4832a697b139612f042da896c34ddfd2ccd0c418769ac28",
+    )?;
+    // Select our frame output for this renderer's dynamic pixel format and
+    // presentation API. Leave its system imports and the Steam files intact.
+    for (at, name) in [
+        (79304, "DXFrame.dll"),
+        (80288, "DxPresent"),
+        (80304, "DxSet"),
+        (80324, "DxGet"),
+        (80344, "DxDescribe"),
+        (80368, "DxChoose"),
+    ] {
+        let dst = &mut renderer[at..];
+        dst[..name.len()].copy_from_slice(name.as_bytes());
+        dst[name.len()] = 0;
+    }
     let base = data_dir();
     if root.canonicalize()? == base.canonicalize().unwrap_or_default() {
         return Err(io::Error::other("Select the original game directory"));
@@ -111,9 +143,15 @@ pub fn prepare(root: &Path, s: Settings) -> io::Result<PathBuf> {
     let mut game = patch::checked(&src, "DeusEx.u", patch::GAME)?;
     if s.camera {
         patch::camera(&mut engine, s.distance, s.side);
+        patch::restore_camera(&mut game);
         // IsHighlighted normally returns false immediately in BehindView.
         // Keep all subsequent actor visibility and gameplay checks.
         game[3534325 + 29..3534325 + 31].fill(0x0b);
+    }
+    if s.meiryo {
+        let face = fs::read("C:/Windows/Fonts/meiryo.ttc")
+            .map_err(|e| io::Error::new(e.kind(), format!("Meiryo: {e}")))?;
+        patch::fonts::rasterize(&mut fonts, &face)?;
     }
     patch::brighten(&mut fonts, s.contrast);
     for dir in ["System", "Maps", "Textures", "Music", "Sounds", "Help"] {
@@ -126,6 +164,12 @@ pub fn prepare(root: &Path, s: Settings) -> io::Result<PathBuf> {
     fs::write(system.join("Engine.u"), engine)?;
     fs::write(system.join("DeusEx.u"), game)?;
     fs::write(system.join("Extension.u"), fonts)?;
+    fs::write(
+        system.join("DXFrame.dll"),
+        include_bytes!(concat!(env!("OUT_DIR"), "/DXFrame.dll")),
+    )?;
+    fs::write(system.join("WinDrv.dll"), window)?;
+    fs::write(system.join("OpenGLDrv.dll"), renderer)?;
     let ini = system.join("DeusEx.ini");
     let renderer = "OpenGLDrv.OpenGLRenderDevice";
     let (w, h) = s.resolution;
@@ -135,7 +179,7 @@ pub fn prepare(root: &Path, s: Settings) -> io::Result<PathBuf> {
             ("GameRenderDevice", renderer.into()),
             ("RenderDevice", renderer.into()),
             ("WindowedRenderDevice", renderer.into()),
-            ("StartupFullscreen", s.fullscreen.to_string()),
+            ("StartupFullscreen", "False".into()),
             ("WindowedViewportX", w.to_string()),
             ("WindowedViewportY", h.to_string()),
             ("FullscreenViewportX", w.to_string()),

@@ -10,6 +10,10 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+windows.workspace = true
+raw-window-handle.workspace = true
+windows-sys.workspace = true
+winit.workspace = true
 serde.workspace = true
 dx_game.workspace = true
 dx_translation.workspace = true

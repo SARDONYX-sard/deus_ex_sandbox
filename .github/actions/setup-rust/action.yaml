@@ -1,5 +1,5 @@
 name: Setup Rust
-description: The toolchain of rust-toolchain.toml (with the x86_64 target) and the cargo cache.
+description: The toolchain of rust-toolchain.toml (with x86_64 and i686 targets) and the cargo cache.
 
 inputs:
   cache_key:
@@ -11,7 +11,7 @@ runs:
   using: composite
   steps:
     # Installs what rust-toolchain.toml names: stable, rustfmt, clippy and
-    # the x86_64-pc-windows-msvc target.
+    # the Windows x64 and x86 targets.
     - name: Rust setup
       shell: bash
       run: |

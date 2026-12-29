@@ -6,6 +6,8 @@
     "Extension.u": "18a12b4f6946c617ba2107b6d3ab346570848b50bb608e47b9c9afc573ed0f07",
     "DeusExText.u": "cbaed2ea3d509e770b338edbf9d86b9be65b6fb0efea76b7c04fe706883c7c79",
     "DeusExConText.u": "f8ea860787477dbd4e2623075ed07de2ce58478e65e9bd28d92c6fb5fb1727e8",
-    "DeusEx.int": "d88bec68cbc3c2be43b4751848368c72b4a41f2df69d936770484e7bd556c226"
+    "DeusEx.int": "d88bec68cbc3c2be43b4751848368c72b4a41f2df69d936770484e7bd556c226",
+    "WinDrv.dll": "a6b79e86d1fbf690d90ed7d8f60114d97f2b1fddcabfc284dcd08710b3878bf6",
+    "OpenGLDrv.dll": "ba556b2358f08d51d4832a697b139612f042da896c34ddfd2ccd0c418769ac28"
   }
 }
